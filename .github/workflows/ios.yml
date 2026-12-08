@@ -20,7 +20,11 @@ concurrency:
 jobs:
   build:
     name: iOS
-    runs-on: macos-latest
+    # Intel macOS, not macos-latest: that label is arm64 now, and this
+    # account is not given arm64 runners ("The configuration
+    # 'macos-14-arm64-us-default' is not supported"). macos-15-intel is the
+    # one with an Xcode and an iPhoneOS SDK: 16.4, SDK 18.5.
+    runs-on: macos-15-intel
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
