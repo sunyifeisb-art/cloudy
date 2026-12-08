@@ -168,7 +168,7 @@ func (a *app) deckTint(pg deckPage) ui.Color {
 // deckInner is how wide the calendar's pages are.
 func (a *app) deckInner(c *ui.Context) float32 {
 	w, _ := c.Size()
-	return w - a.sideWidth(w) - 2*pagePad - deckTabW
+	return w - a.sideWidth(w) - 2*a.pad(w) - deckTabW
 }
 
 // deckSheet is a page of the calendar laid out as the daily card is: a

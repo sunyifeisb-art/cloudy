@@ -65,6 +65,12 @@ type app struct {
 	// together is the 一起听 room the listener is in, if any (together.go).
 	together togetherState
 
+	// phoneNow is whether the window this frame is drawn into is a
+	// phone's, read once at the frame's start: a phone on its side is
+	// wide, and its width alone would give it the sidebar back
+	// (phone.go).
+	phoneNow bool
+
 	win   *mygo.Window
 	notch *notch
 	tray  *mygo.Tray // the icon in the menu bar or notification area, while it shows
@@ -392,6 +398,7 @@ type app struct {
 	deckSort      deckSort     // a page dragged to a new place in that drawer
 	deckSwap      deckSwap     // a page on its way between its lists there
 	sideDrawer    bool         // the settings' drawer of what the sidebar shows is open
+	navOpen       bool         // the sidebar, come over the page on a phone, is open
 	sideSort      sideSort     // an item dragged to a new place in it
 	homeDrawer    bool         // the settings' drawer of the home page's sections is open
 	homeSort      sideSort     // a section dragged to a new place in it

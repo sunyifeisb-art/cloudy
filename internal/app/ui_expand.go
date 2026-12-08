@@ -356,6 +356,11 @@ func (a *app) dialogProgress(c *ui.Context, key string, dim float32, open *bool,
 	shown := true
 	ui.DialogBase(c.Key(key), &shown, func(backdrop, panel ui.Element) {
 		backdrop.Background(ui.RGBA(0, 0, 0, dim*clamp01(k)))
+		// A phone is narrower than most panels ask to be: they give up their
+		// width to the window and their content reflows inside it.
+		if ww, wh := c.Size(); a.phone(ww) {
+			panel.MaxWidth(ww - 24).MaxHeight(wh - 32)
+		}
 		a.dialogScaling = k < 1 && a.motion == motionFull || fly && (k < 0.999 || k > 1.001)
 		a.dialogFlying, a.dialogFlyK = fly, k
 		fn(panel, clamp01(k), !shown)

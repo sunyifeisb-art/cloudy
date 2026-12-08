@@ -48,6 +48,12 @@ func (a *app) view(c *ui.Context) {
 	t.Selection = p.accent.Alpha(0.3)
 	t.Font = a.fontFamily()
 	c.SetTheme(&t)
+	// Whether this window is a phone's is read here, once, and used by
+	// everything the frame draws: a phone on its side is wider than the
+	// sidebar's measure, and would get the sidebar back (phone.go).
+	if w, h := c.Size(); w > 0 && h > 0 {
+		a.phoneNow = phoneWindow(w, h)
+	}
 	a.zoom(c)
 	a.revealFrame(c)
 
@@ -91,6 +97,7 @@ func (a *app) view(c *ui.Context) {
 				a.glassPageBackdrop(page)
 			}
 			winW, _ := c.Size()
+			phone := a.phone(winW)
 			side := ui.Column(c).Width(a.sideWidth(winW))
 			switch {
 			case image:
@@ -112,6 +119,11 @@ func (a *app) view(c *ui.Context) {
 				side.Background(a.sideColor.Alpha(0.55))
 			}
 			side.Children(func() {
+				if phone {
+					// Nothing beside the page: what the top bar opens is
+					// drawn over it, once the page is.
+					return
+				}
 				a.sidebar(c, foreground)
 				a.sidebarResizer(c, winW)
 			})
@@ -135,6 +147,10 @@ func (a *app) view(c *ui.Context) {
 				a.playerBar(c, foreground)
 				a.batchBar(c, foreground)
 			})
+			if phone {
+				// The sidebar, come over the page it left.
+				a.navDrawer(c, foreground, winW)
+			}
 		})
 		a.coverFlightView(c)
 		a.nowPlayingLayer(c, npOpen, npSettled)
@@ -599,6 +615,21 @@ const playerBarHeight = 84
 // pageGap is the room between the bar over a page and its content.
 const pageGap = 12
 
+// barH is the height of the player along the foot: one row on a phone,
+// the wider one with its progress and its tools on a window.
+func (a *app) barH(c *ui.Context) float32 {
+	w, _ := c.Size()
+	return a.barHeight(w)
+}
+
+// barHeight is barH for a window w wide.
+func (a *app) barHeight(w float32) float32 {
+	if a.phone(w) {
+		return phoneBarHeight
+	}
+	return playerBarHeight
+}
+
 // insets returns the room the bars over a page take at its top and its
 // bottom: pages pad their content by it, and scroll under the bars.
 func (a *app) insets(c *ui.Context) (top, bottom float32) {
@@ -607,7 +638,7 @@ func (a *app) insets(c *ui.Context) (top, bottom float32) {
 		// The edge reaches a little below the traffic lights' strip.
 		top += topEdgePad
 	}
-	return top, playerBarHeight
+	return top, a.barH(c)
 }
 
 // topEdgePad is the room the edge over a page leaves below the strip, on
@@ -708,11 +739,26 @@ func (a *app) pageTop(c *ui.Context, foreground float32) {
 			Material(glass.ScrollEdge{Hard: true, Background: a.pal.bg})
 		edge.Opacity(a.topShade(edge))
 	}
+	if ww, _ := c.Size(); a.phone(ww) {
+		// Nothing of the sidebar shows, so a button opens it; a page over
+		// another keeps its way back beside it.
+		ui.Row(c.Key("top-phone")).Absolute().Top(0).Left(8).Height(topBar(c)).Gap(2).AlignItems(ui.Center).Opacity(foreground).Children(func() {
+			if len(a.history) > 0 && iconButton(c.Key("back"), iconBack, 20, a.pal.text, "返回").Clicked() {
+				a.back()
+			}
+			if iconButton(c.Key("nav-open"), iconMenu, 20, a.pal.text, "浏览").Clicked() {
+				a.navOpen = !a.navOpen
+			}
+		})
+	}
 	// The settings, left of the window's own buttons, where apps keep them;
 	// the mini window beside them, at any width (PR #11, kept in 1.3.2).
 	ui.Row(c.Key("top-settings")).Absolute().Top(0).Right(c.TitleBar().Right + 10).Height(topBar(c)).Gap(4).AlignItems(ui.Center).Opacity(foreground).Children(func() {
-		if iconButton(c.Key("mini"), iconMiniWin, 17, a.pal.muted, "迷你窗口").Clicked() {
-			a.showMini()
+		if ww, _ := c.Size(); !a.phone(ww) {
+			// A phone has no second window to open.
+			if iconButton(c.Key("mini"), iconMiniWin, 17, a.pal.muted, "迷你窗口").Clicked() {
+				a.showMini()
+			}
 		}
 		gear := iconButton(c.Key("settings"), iconSettings, 17, a.pal.muted, "设置")
 		a.mk.gear = gear.Bounds()

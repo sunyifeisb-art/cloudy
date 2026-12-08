@@ -15,17 +15,6 @@ const (
 	pageMin = 600
 )
 
-// sideWidth is the sidebar's width in a window w wide: what the listener
-// dragged it to, or its own, narrowed to leave the page its room.
-func (a *app) sideWidth(w float32) float32 {
-	sw := float32(a.settings.SidebarWidth)
-	if sw <= 0 {
-		sw = sidebarWidth
-	}
-	most := max(sidebarMin, min(sidebarMax, w-pageMin))
-	return min(max(sw, sidebarMin), most)
-}
-
 // sidebarResizer is the sidebar's right edge, which the pointer drags to
 // widen or narrow it; a double click makes it as it was.
 func (a *app) sidebarResizer(c *ui.Context, w float32) {

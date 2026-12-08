@@ -304,7 +304,7 @@ func (a *app) weekPage(c *ui.Context) {
 // weekInner is how wide the page's content is.
 func (a *app) weekInner(c *ui.Context) float32 {
 	w, _ := c.Size()
-	return w - a.sideWidth(w) - 2*pagePad
+	return w - a.sideWidth(w) - 2*a.pad(w)
 }
 
 // weekHead is the page's title, the line over it, and the tabs at its

@@ -213,7 +213,7 @@ func (a *app) historyPage(c *ui.Context) {
 func (a *app) historyNothing(c *ui.Context, msg string, retry func()) {
 	w, _ := c.Size()
 	ui.Column(c).Padding(0, 0, 40, 0).Gap(10).Children(func() {
-		ui.Text(c, msg).FontSize(13).TextColor(a.pal.muted).TextAlign(ui.Center).Width(w - 2*pagePad)
+		ui.Text(c, msg).FontSize(13).TextColor(a.pal.muted).TextAlign(ui.Center).Width(w - 2*a.pad(w))
 		if retry != nil && ui.Button(c, "重试").Clicked() {
 			retry()
 		}

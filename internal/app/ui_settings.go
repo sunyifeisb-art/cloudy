@@ -109,6 +109,12 @@ func (a *app) settingsPanel(c *ui.Context) {
 		a.dialogPane(panel, 26, false)
 		panel.Children(func() {
 			a.scalingBody(c, func() {
+				if a.phone(w) {
+					// A phone has no room for the categories beside what they
+					// hold: they lie over the body, a drawer come from the side.
+					a.settingsPhone(c, ink)
+					return
+				}
 				ui.Row(c).Grow(1).MinHeight(0).AlignItems(ui.Stretch).Children(func() {
 					a.settingsSidebar(c)
 					a.settingsBody(c)
@@ -168,7 +174,13 @@ func (a *app) settingsSidebar(c *ui.Context) {
 	ink := a.inkOn(false)
 	searching := strings.TrimSpace(a.settingsView.query) != ""
 	line := ink.line
-	ui.Column(c.Key("settings-nav")).Width(224).Shrink(0).Padding(22, 12, 16, 14).Gap(2).Label("设置分类").Draw(func(p *ui.Painter, r ui.Rect) {
+	navW := float32(224)
+	if w, _ := c.Size(); a.phone(w) {
+		// Over the body, in the sheet the top bar opens: as wide as the
+		// sheet, which the phone gives nearly all of the window.
+		navW = min(300, w-40)
+	}
+	ui.Column(c.Key("settings-nav")).Width(navW).Shrink(0).Padding(22, 12, 16, 14).Gap(2).Label("设置分类").Draw(func(p *ui.Painter, r ui.Rect) {
 		// A hairline between it and what it lists.
 		p.Fill(ui.Rect{X: r.X + r.W - 1, Y: r.Y + 20, W: 1, H: r.H - 40}, line, 0)
 	}).Children(func() {
@@ -1528,3 +1540,48 @@ func (a *app) settingSlider(c *ui.Context, label string, v *float64, on bool, in
 
 // searching reports whether the settings show what a search found.
 func (v *settingsView) searching() bool { return strings.TrimSpace(v.query) != "" }
+
+// settingsPhone lays the settings out on a phone: a bar of the category
+// chosen, which opens the list of them over the body, and the body under it.
+func (a *app) settingsPhone(c *ui.Context, ink paneInk) {
+	w, _ := c.Size()
+	sv := &a.settingsView
+	ui.Column(c).Grow(1).MinHeight(0).Children(func() {
+		ui.Row(c.Key("settings-phone-bar")).Height(52).Padding(0, 6, 0, 14).Gap(4).AlignItems(ui.Center).Children(func() {
+			label := settingsCategories[sv.tab].label
+			if strings.TrimSpace(sv.query) != "" {
+				label = "搜索"
+			}
+			b := ui.ButtonBase(c.Key("settings-categories")).Grow(1).Height(36).PaddingX(10).Gap(8).
+				Radius(8).AlignItems(ui.Center).FocusRing(false).Label("设置分类")
+			b.Children(func() {
+				ui.Text(c, label).FontSize(15).FontWeight(600).Grow(1).MinWidth(0).SingleLine()
+				ui.Icon(c, iconDown).Size(13, 13).Shrink(0).TextColor(ink.muted)
+			})
+			if b.Clicked() {
+				sv.navOpen = !sv.navOpen
+			}
+		})
+		ui.Box(c.Key("settings-phone-body")).Grow(1).MinHeight(0).Children(func() {
+			a.settingsBody(c)
+		})
+	})
+	// The categories over the body, while they are open.
+	shade := ui.Box(c.Key("settings-nav-shade")).Absolute().Top(52).Left(0).Right(0).Bottom(0)
+	k := shade.AnimateTo("open", b2f(sv.navOpen), motionPane)
+	if k <= 0.001 {
+		if sv.navOpen {
+			c.After(0)
+		}
+		shade.Invisible()
+		return
+	}
+	shade.Background(ui.RGBA(0, 0, 0, 0.32*clamp01(k)))
+	if sv.navOpen && shade.Clicked() {
+		sv.navOpen = false
+	}
+	ui.Box(c.Key("settings-nav-sheet")).Absolute().Top(52).Left(0).Width(min(300, w-40)).
+		Height(420 * clamp01(k)).Background(a.pal.bg).ClipY().Children(func() {
+		a.settingsSidebar(c)
+	})
+}

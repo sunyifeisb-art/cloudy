@@ -616,7 +616,8 @@ func (a *app) playerBar(c *ui.Context, foreground float32) {
 	// Glass shows anything through: what is on it keeps its contrast by
 	// being stronger than over the plain page.
 	muted, faint, track, cover := p.muted, p.faint, p.press, float32(8)
-	glassH := float32(playerBarHeight - glassBarFoot)
+	bh := a.barH(c)
+	glassH := bh - glassBarFoot
 	if liquid {
 		muted, faint, track = p.text.Alpha(0.84), p.text.Alpha(0.74), p.text.Alpha(0.22)
 	}
@@ -625,7 +626,7 @@ func (a *app) playerBar(c *ui.Context, foreground float32) {
 	} else {
 		// Over the foot of the page: while content is under it, its edge
 		// frosts it, with a hairline along the top.
-		edge := ui.Box(c.Key("bottom-edge")).Absolute().Left(0).Right(0).Bottom(0).Height(playerBarHeight).
+		edge := ui.Box(c.Key("bottom-edge")).Absolute().Left(0).Right(0).Bottom(0).Height(bh).
 			Material(glass.ScrollEdge{Hard: true, Bottom: true, Background: p.bg})
 		edge.Opacity(edgeShown(edge, a.underBottom))
 	}
@@ -651,6 +652,10 @@ func (a *app) playerBar(c *ui.Context, foreground float32) {
 	// icons now, and a compact bar keeps them in the tooltips.
 	// The song side keeps its cover, a readable title (96), the heart and
 	// the comments. The queue always sits with the tools on the other side.
+	if a.phone(ww) {
+		a.phoneBar(c, tr, foreground, cover, muted, faint, track, floats, liquid, glassH)
+		return
+	}
 	const toolIcon, toolGap = 18, 4
 	const toolButton = toolIcon + 16 // icon and the padding of roundButton
 	// What the tools draw in their room: 16 in a 2-point stroke (crisp),

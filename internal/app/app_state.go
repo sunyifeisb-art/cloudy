@@ -92,6 +92,7 @@ type settingsView struct {
 	fontPick     fontPicker             // the dialog of the system's fonts
 	fontLang     int                    // the language of the fonts the settings show (fontLangs)
 	confirmGlass bool                   // asking before enabling global liquid glass
+	navOpen      bool                   // on a phone, the categories lie over the body
 	materialOpen bool                   // the parts of the material show, to set each
 	thumbs       map[string]*sceneThumb // the backdrops' pictures on their cards
 	preview      npPreview              // Now Playing in small, at the head of its page

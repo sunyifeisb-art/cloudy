@@ -134,7 +134,7 @@ func (a *app) styleCard(c *ui.Context, back bool) {
 	songs := s.songs.Songs
 	cover := styleCover(songs)
 	w, _ := c.Size()
-	inner := w - a.sideWidth(w) - 2*pagePad
+	inner := w - a.sideWidth(w) - 2*a.pad(w)
 	still := c.Preferences().ReduceMotion
 	art := a.art.get(netease.Sized(cover, 600), true)
 	card := ui.ButtonBase(c.Key("style")).Height(dailyHeight).Radius(dailyRadius).FocusRing(false).Label("风格推荐").TextColor(white)

@@ -279,7 +279,7 @@ func (a *app) roamSection(c *ui.Context) {
 		}
 	})
 	w, _ := c.Size()
-	inner := w - a.sideWidth(w) - 2*pagePad
+	inner := w - a.sideWidth(w) - 2*a.pad(w)
 	cols := int((inner - 2*roamPad + roamGap) / (roamTileMin + roamGap))
 	ui.Column(c).Gap(12).Children(func() {
 		if cols >= roamWide {

@@ -533,7 +533,7 @@ func (a *app) songsBar(c *ui.Context, tracks []netease.Track, liked bool, foregr
 // glass, its corners as round: the batch actions' while songs are chosen.
 func (a *app) floatBar(c *ui.Context) ui.Element {
 	const h = 52
-	bar := ui.Row(c).Absolute().Left(glassBarSide).Right(glassBarSide).Bottom(playerBarHeight + 10).
+	bar := ui.Row(c).Absolute().Left(glassBarSide).Right(glassBarSide).Bottom(a.barH(c) + 10).
 		Height(h).Gap(8).AlignItems(ui.Center)
 	if !a.settings.playerGlass() {
 		a.pane(bar, h/2, false)

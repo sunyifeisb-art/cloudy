@@ -51,7 +51,7 @@ func (a *app) dailyCard(c *ui.Context, now time.Time, back bool) {
 		return
 	}
 	w, _ := c.Size()
-	inner := w - a.sideWidth(w) - 2*pagePad
+	inner := w - a.sideWidth(w) - 2*a.pad(w)
 	still := c.Preferences().ReduceMotion
 	art := a.art.get(netease.Sized(songs[0].Album.PicURL, 600), true)
 	card := ui.ButtonBase(c.Key("daily")).Height(dailyHeight).Radius(dailyRadius).FocusRing(false).Label("每日推荐").TextColor(white)

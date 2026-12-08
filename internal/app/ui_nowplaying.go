@@ -113,7 +113,8 @@ func (a *app) nowPlayingLayer(c *ui.Context, open, settled bool) {
 	}
 	from := a.barBox
 	if from.W <= 0 {
-		from = ui.Rect{Y: h - playerBarHeight, W: w, H: playerBarHeight}
+		bh := a.barH(c)
+		from = ui.Rect{Y: h - bh, W: w, H: bh}
 	}
 	r := lerpRect(from, ui.Rect{W: w, H: h}, k)
 	layer.Left(r.X).Top(r.Y).Width(r.W).Height(r.H)

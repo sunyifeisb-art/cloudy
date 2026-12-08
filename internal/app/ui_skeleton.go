@@ -161,7 +161,7 @@ func (a *app) trackSkeleton(c *ui.Context, s shimmer, covers bool, header func(c
 	wide := a.pageWidth(c) > 820
 	top, bottom := a.insets(c)
 	a.underTop, a.underBottom = false, true
-	sk := ui.Column(c.Key("skeleton")).Grow(1).Padding(top+pageGap, pagePad-12, bottom+32, pagePad-12)
+	sk := ui.Column(c.Key("skeleton")).Grow(1).Padding(top+pageGap, a.padNow(c)-12, bottom+32, a.padNow(c)-12)
 	if a.motion != motionOff {
 		// It fades as the content comes in over it, rather than go at once.
 		sk.Transition(ui.ElementTransition{Animation: &motionLeave, Exit: &ui.Motion{}})

@@ -11,12 +11,17 @@ import (
 	"netease-music-mygo/internal/player"
 )
 
-const pagePad = 40
-
 // columns returns how many cards of at least min DIPs fit across the page.
 func (a *app) columns(c *ui.Context, min float32) int {
-	inner := a.pageWidth(c) - 2*pagePad
-	return max(2, int((inner+20)/(min+20)))
+	inner := a.pageWidth(c) - 2*a.pad(a.pageWidth(c))
+	n := int((inner + 20) / (min + 20))
+	if a.phone(a.pageWidth(c)) {
+		// A phone holds one column, or two where they still fit: the room
+		// between them and the covers' own least width. Forcing two, as a
+		// window does, would cut every cover in half.
+		return max(1, n)
+	}
+	return max(2, n)
 }
 
 func (a *app) heading(c *ui.Context, title, sub string) {
@@ -47,7 +52,7 @@ func (a *app) homePage(c *ui.Context) {
 	}
 	now := c.Now()
 	top, bottom := a.insets(c)
-	ui.Scroll(c.Key("home")).TrackScroll(&a.pageScroll).Grow(1).Padding(top+pageGap, pagePad, bottom+48, pagePad).ScrollbarInsets(top, 0, bottom, 0).Children(func() {
+	ui.Scroll(c.Key("home")).TrackScroll(&a.pageScroll).Grow(1).Padding(top+pageGap, a.padNow(c), bottom+48, a.padNow(c)).ScrollbarInsets(top, 0, bottom, 0).Children(func() {
 		a.startMark(c)
 		defer a.endMark(c)
 		hello := greeting(now)
@@ -100,7 +105,7 @@ func (a *app) chartsPage(c *ui.Context) {
 		return
 	}
 	top, bottom := a.insets(c)
-	ui.Scroll(c.Key("charts")).TrackScroll(&a.pageScroll).Grow(1).Padding(top+pageGap, pagePad, bottom+48, pagePad).ScrollbarInsets(top, 0, bottom, 0).Children(func() {
+	ui.Scroll(c.Key("charts")).TrackScroll(&a.pageScroll).Grow(1).Padding(top+pageGap, a.padNow(c), bottom+48, a.padNow(c)).ScrollbarInsets(top, 0, bottom, 0).Children(func() {
 		a.startMark(c)
 		defer a.endMark(c)
 		a.heading(c, "排行榜", "每日更新")
@@ -749,7 +754,7 @@ func (a *app) trackRowsGrouped(c *ui.Context, tracks []netease.Track, groups []a
 			}
 			a.albumGridLine(c, i-1, cols, groups, tracks)
 		})
-	}).Grow(1).Padding(top+pageGap, pagePad-12, listBottom+32, pagePad-12).ScrollbarInsets(top, 0, listBottom, 0)
+	}).Grow(1).Padding(top+pageGap, a.padNow(c)-12, listBottom+32, a.padNow(c)-12).ScrollbarInsets(top, 0, listBottom, 0)
 	// Only while it glides (listFloats): kept always, the offset it wrote
 	// put the list a pixel off its rows where it was built again, as Now
 	// Playing closed over it. A glide starts from where the list shows.

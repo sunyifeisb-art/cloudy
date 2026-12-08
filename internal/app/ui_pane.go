@@ -730,7 +730,7 @@ func (a *app) paneSelect(c *ui.Context, label string, selected *string, options 
 func (a *app) paneToasts(c *ui.Context) {
 	ink := a.inkOn(a.nowPlaying)
 	ui.ToastViewportBase(c, func(viewport ui.Element, toasts []ui.Toast) {
-		viewport.Padding(0, 0, playerBarHeight+10, 0).AlignItems(ui.Center).Justify(ui.End).Gap(8)
+		viewport.Padding(0, 0, a.barH(c)+10, 0).AlignItems(ui.Center).Justify(ui.End).Gap(8)
 		for _, t := range toasts {
 			toast := ui.ToastBase(c, t)
 			a.pane(toast.Root, 20, a.nowPlaying)

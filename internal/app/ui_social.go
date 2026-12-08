@@ -349,7 +349,7 @@ func (a *app) pageDrawer(c *ui.Context, foreground float32) {
 	w, _ := c.Size()
 	a.drawComments(c, commentDrawerLook{
 		key: "page-comments", k: s.k, opacity: foreground, out: out,
-		w: pageDrawerWidth(w - a.sideWidth(w)), top: topBar(c) + 4, bottom: playerBarHeight + 12 + s.lift,
+		w: pageDrawerWidth(w - a.sideWidth(w)), top: topBar(c) + 4, bottom: a.barH(c) + 12 + s.lift,
 		still: a.motion == motionLite,
 		cs:    &s.cs, count: s.cs.total, roll: &s.head, close: func() { s.out = false },
 		about: a.drawerAbout(),
