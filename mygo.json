@@ -25,5 +25,19 @@
       "Player"
     ],
     "webview": false
+  },
+  "ios": {
+    "icon": "resources/icon.png",
+    "minimumSystemVersion": "17.0",
+    "backgroundModes": ["audio"],
+    "orientations": ["portrait", "landscape"],
+    "launchScreen": {
+      "background": "#101014"
+    },
+    "infoPlist": {
+      "UIRequiresFullScreen": false,
+      "UIStatusBarStyle": "UIStatusBarStyleLightContent",
+      "UIViewControllerBasedStatusBarAppearance": false
+    }
   }
 }
