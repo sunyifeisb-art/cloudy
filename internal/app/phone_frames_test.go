@@ -85,8 +85,13 @@ func TestPhoneNowPlayingFrames(t *testing.T) {
 		tt.Advance(time.Second)
 		tt.Frame()
 		a.nowPlaying = true
+		// Opening is an animation: each frame has to be drawn for it to
+		// walk from the player's bar to the whole window.
 		tt.Advance(time.Second)
-		tt.Frame()
+		for i := 0; i < 60; i++ {
+			tt.Advance(16 * time.Millisecond)
+			tt.Frame()
+		}
 		f, err := os.Create(filepath.Join(dir, "phone-"+sc.name+"-nowplaying.png"))
 		if err != nil {
 			t.Fatal(err)

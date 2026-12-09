@@ -58,6 +58,19 @@ func (a *app) npPortrait(c *ui.Context, tr *netease.Track, art *artwork, accent 
 	gap := max(40, npGapX(w)*0.75)
 	cover := npPortraitCover(w, h)
 	colW := max(npSideLeast, min(npPortraitColW, w-2*padX-cover-gap))
+	phone := a.phone(w)
+	if phone {
+		// A phone is 390 points wide. The inset of a desktop window (72),
+		// the gap (48), the cover (150) and the column's least width (280)
+		// come to 622, and the head ran off the right of the window: the
+		// cover and its words lay outside it, cut. On a phone the inset and
+		// the gap come down to what the page uses, and the cover to under
+		// half of what is left, so that the column beside it has the rest.
+		padX, gap = pagePadPhone, 16
+		cover = min(cover, (w-2*padX-gap)*0.42)
+		colW = w - 2*padX - cover - gap
+	}
+	padR = max(padX, padR)
 	a.more.npPaneW = w - padX - padR
 	// As tall as the cover, or as what goes beside it awake if that is
 	// taller: calming folds it up, and the lyrics under it would move.
@@ -65,23 +78,47 @@ func (a *app) npPortrait(c *ui.Context, tr *netease.Track, art *artwork, accent 
 	page := ui.Column(c.Key("np-portrait")).Grow(1).Padding(npTabsHeight+npTabsGap, 0, npPortraitFoot, 0)
 	page.Children(func() {
 		var col ui.Element
-		ui.Row(c.Key("np-head")).Height(headH).Padding(0, padX, 0, padX).Gap(gap).AlignItems(ui.Center).Children(func() {
-			a.npCover(c, tr, art, cover)
-			col = ui.Column(c.Key("np-side")).Width(colW).Gap(0)
-			col.Children(func() {
-				ui.Column(c.Key("np-info")).Gap(4).Children(func() { a.npInfo(c, tr, 22) })
-				// The heart and the comments at the left, the menu at the
-				// right, as under a song in a list. Calm, they fold up.
-				a.npFold(c, "np-actions", calm, func() {
-					ui.Row(c.Key("np-actions")).Padding(6, 0, 10, 0).Margin(0, -6, 0, -6).Gap(14).AlignItems(ui.Center).Children(func() {
-						a.npActions(c, tr, 20)
-						ui.Spacer(c)
-						a.songMenu(c.Key("more"), tr, 20, white.Alpha(0.7))
+		if phone {
+			// On a phone the controls go across the page under the cover,
+			// not in the column beside it: the times at the two ends and the
+			// five buttons of the transport need most of a phone's width, and
+			// in a column of 200 points the progress ran off the window.
+			ui.Column(c.Key("np-head-phone")).Padding(0, padX, 0, padX).Gap(14).Children(func() {
+				ui.Row(c.Key("np-head")).Height(max(cover, 88)).Gap(gap).AlignItems(ui.Center).Children(func() {
+					a.npCover(c, tr, art, cover)
+					col = ui.Column(c.Key("np-side")).Width(colW).Gap(0)
+					col.Children(func() {
+						ui.Column(c.Key("np-info")).Gap(4).Children(func() { a.npInfo(c, tr, 22) })
+						a.npFold(c, "np-actions", calm, func() {
+							ui.Row(c.Key("np-actions")).Padding(6, 0, 10, 0).Margin(0, -6, 0, -6).Gap(14).AlignItems(ui.Center).Children(func() {
+								a.npActions(c, tr, 20)
+								ui.Spacer(c)
+								a.songMenu(c.Key("more"), tr, 20, white.Alpha(0.7))
+							})
+						})
 					})
 				})
 				a.npControls(c, tr, accent, calm)
 			})
-		})
+		} else {
+			ui.Row(c.Key("np-head")).Height(headH).Padding(0, padX, 0, padX).Gap(gap).AlignItems(ui.Center).Children(func() {
+				a.npCover(c, tr, art, cover)
+				col = ui.Column(c.Key("np-side")).Width(colW).Gap(0)
+				col.Children(func() {
+					ui.Column(c.Key("np-info")).Gap(4).Children(func() { a.npInfo(c, tr, 22) })
+					// The heart and the comments at the left, the menu at the
+					// right, as under a song in a list. Calm, they fold up.
+					a.npFold(c, "np-actions", calm, func() {
+						ui.Row(c.Key("np-actions")).Padding(6, 0, 10, 0).Margin(0, -6, 0, -6).Gap(14).AlignItems(ui.Center).Children(func() {
+							a.npActions(c, tr, 20)
+							ui.Spacer(c)
+							a.songMenu(c.Key("more"), tr, 20, white.Alpha(0.7))
+						})
+					})
+					a.npControls(c, tr, accent, calm)
+				})
+			})
+		}
 		if b := col.LayoutBounds(); calm == 0 && b.H > 0 && math.Abs(float64(b.H-a.more.npHeadH)) > 0.5 {
 			a.more.npHeadH = b.H
 			c.AnimationFrame()
