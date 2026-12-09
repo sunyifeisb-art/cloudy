@@ -2,6 +2,7 @@ package app
 
 import (
 	"errors"
+	"fmt"
 	"runtime"
 	"strings"
 	"time"
@@ -30,6 +31,16 @@ type loginState struct {
 	cookieText string
 	cookieBusy bool
 	cookieErr  string
+
+	// phone is the third way in: a number and the code NetEase texts it,
+	// for listeners whose phone has no app to scan with.
+	phone      bool
+	phoneNum   string
+	phoneCode  string
+	phoneBusy  bool
+	phoneErr   string
+	phoneSent  int  // seconds still to wait before another code, 0 for now
+	phoneCount int  // counts the countdown, to stop a closed dialog's
 }
 
 // boot signs in with the session in the keychain, if any, then loads the
@@ -244,6 +255,10 @@ func (a *app) loginDialog(c *ui.Context) {
 	a.dialog(c, "login", 0.35, &l.open, func(panel ui.Element) {
 		a.dialogPane(panel, 26, false)
 		panel.Width(340).Padding(28, 28, 26, 28).Gap(6).AlignItems(ui.Center)
+		if l.phone && !l.finished {
+			a.phoneLogin(c, panel)
+			return
+		}
 		if l.cookie && !l.finished {
 			a.cookieLogin(c, panel)
 			return
@@ -295,10 +310,153 @@ func (a *app) loginDialog(c *ui.Context) {
 			})
 		})
 		ui.Text(c, "登录后，每日推荐与歌单将根据你的口味生成").FontSize(11.5).TextColor(p.faint).Margin(16, 0, 0, 0)
-		if !l.finished && textLink(c.Key("to-cookie"), "没有手机 App？使用 Cookie 登录", p.muted).Clicked() {
-			l.cookie, l.cookieErr = true, ""
+		if !l.finished {
+			ui.Row(c).Gap(18).AlignItems(ui.Center).Children(func() {
+				if textLink(c.Key("to-phone"), "手机号登录", p.muted).Clicked() {
+					l.phone, l.phoneErr, l.cookie = true, "", false
+				}
+				if textLink(c.Key("to-cookie"), "使用 Cookie 登录", p.muted).Clicked() {
+					l.cookie, l.cookieErr, l.phone = true, "", false
+				}
+			})
 		}
 	})
+}
+
+// phoneLogin is the face of the login dialog for a listener with no phone
+// app to scan with: their number, and the code NetEase texts it.
+func (a *app) phoneLogin(c *ui.Context, panel ui.Element) {
+	p := a.pal
+	l := &a.login
+	panel.AlignItems(ui.Stretch)
+	ui.Text(c, "手机号登录").FontSize(20).FontWeight(700).TextAlign(ui.Center)
+	ui.Text(c, "输入手机号，收到网易云短信验证码后填入").FontSize(12.5).
+		TextColor(p.muted).LineHeight(1.45).TextAlign(ui.Center).Margin(0, 0, 14, 0)
+
+	num := ui.TextInput(c.Key("phone-num"), &l.phoneNum).Placeholder("手机号").Label("手机号").
+		FontSize(13).AutoFocus().Disabled(l.phoneBusy)
+	ui.Row(c).Gap(10).AlignItems(ui.Center).Margin(10, 0, 0, 0).Children(func() {
+		code := ui.TextInput(c.Key("phone-code"), &l.phoneCode).Placeholder("验证码").Label("验证码").
+			FontSize(13).Disabled(l.phoneBusy)
+		if code.Submitted() {
+			a.signInWithCode()
+		}
+		// The wait is said in words rather than a button greyed out: a
+		// disabled capsule of the accent is nearly invisible on a pale
+		// dialog, and "can I ask again yet" is the one thing it must say.
+		if l.phoneSent > 0 {
+			ui.Text(c, fmt.Sprintf("%d 秒后重发", l.phoneSent)).FontSize(12.5).TextColor(p.muted).Shrink(0)
+		} else if primaryButton(c.Key("phone-send"), "获取验证码", nil, p,
+			l.phoneBusy || strings.TrimSpace(l.phoneNum) == "").Clicked() {
+			a.sendLoginCode()
+		}
+	})
+	if l.phoneErr != "" {
+		ui.Text(c, l.phoneErr).FontSize(12).TextColor(dangerColor).LineHeight(1.4).Margin(8, 0, 0, 0)
+	}
+	if num.Submitted() {
+		a.sendLoginCode()
+	}
+	ui.Row(c).Gap(10).AlignItems(ui.Center).Margin(18, 0, 0, 0).Children(func() {
+		if textLink(c.Key("to-qr"), "返回扫码登录", p.muted).Clicked() {
+			l.phone, l.phoneErr = false, ""
+		}
+		ui.Box(c).Grow(1)
+		sign := "登录"
+		if l.phoneBusy {
+			sign = "正在登录…"
+		}
+		empty := strings.TrimSpace(l.phoneNum) == "" || strings.TrimSpace(l.phoneCode) == ""
+		if primaryButton(c.Key("phone-ok"), sign, nil, p, l.phoneBusy || empty).Clicked() {
+			a.signInWithCode()
+		}
+	})
+}
+
+// sendLoginCode asks NetEase to text a code to the number in the dialog,
+// off the frame, then counts down the minute before another is allowed.
+func (a *app) sendLoginCode() {
+	l := &a.login
+	if l.phoneBusy || l.phoneSent > 0 || strings.TrimSpace(l.phoneNum) == "" {
+		return
+	}
+	l.phoneBusy, l.phoneErr = true, ""
+	gen, num := l.gen, strings.TrimSpace(l.phoneNum)
+	go func() {
+		err := netease.SendLoginCode(num)
+		a.post(func() {
+			l := &a.login
+			if gen != l.gen {
+				return
+			}
+			l.phoneBusy = false
+			if err != nil {
+				if r := netease.Reason(err); r != "" {
+					l.phoneErr = r
+				} else {
+					l.phoneErr = "验证码发送失败，请检查网络"
+				}
+				return
+			}
+			l.phoneErr, l.phoneSent = "", 60
+			l.phoneCount++
+			a.countLoginDown(gen, l.phoneCount)
+		})
+	}()
+}
+
+// countLoginDown ticks the wait off the dialog's phone face, a second at a
+// time, and stops when the dialog closes or another count has begun.
+func (a *app) countLoginDown(gen, count int) {
+	time.AfterFunc(time.Second, func() {
+		a.post(func() {
+			l := &a.login
+			if gen != l.gen || count != l.phoneCount || l.phoneSent <= 0 {
+				return
+			}
+			l.phoneSent--
+			if l.phoneSent > 0 {
+				a.countLoginDown(gen, count)
+			}
+		})
+	})
+}
+
+// signInWithCode signs in with the number and code in the dialog, off the
+// frame, as the cookie face does.
+func (a *app) signInWithCode() {
+	l := &a.login
+	num, code := strings.TrimSpace(l.phoneNum), strings.TrimSpace(l.phoneCode)
+	if l.phoneBusy || num == "" || code == "" {
+		return
+	}
+	l.phoneBusy, l.phoneErr = true, ""
+	gen := l.gen
+	go func() {
+		prof, err := netease.LoginWithCode(num, code)
+		a.post(func() {
+			l := &a.login
+			if gen != l.gen {
+				return
+			}
+			l.phoneBusy = false
+			switch {
+			case err != nil:
+				if r := netease.Reason(err); r != "" {
+					l.phoneErr = r
+				} else {
+					l.phoneErr = "登录失败，请检查网络"
+				}
+			case prof == nil:
+				l.phoneErr = "登录失败，请重试"
+			default:
+				l.phoneNum, l.phoneCode, l.phone = "", "", false
+				l.finished = true
+				l.scanner, l.avatar = prof.Nickname, prof.AvatarURL
+				a.signedIn(prof)
+			}
+		})
+	}()
 }
 
 // cookieLogin is the other face of the login dialog: a field for the

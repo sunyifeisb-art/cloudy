@@ -41,6 +41,8 @@ github.com/stretchr/testify v1.11.1 h1:7s2iGBzp5EwR7/aIZr8ao5+dra3wiQyKjjFuvgVKu
 github.com/stretchr/testify v1.11.1/go.mod h1:wZwfW3scLgRK+23gO65QZefKpKQRnfz6sD981Nm4B6U=
 github.com/sunyifeisb-art/mygo v0.7.5-0.20261208164935-dff29e8cfbe1 h1:0zW2/KZroLRPuBrgdX6PLFgyitcf9cO84gI+9pbDBro=
 github.com/sunyifeisb-art/mygo v0.7.5-0.20261208164935-dff29e8cfbe1/go.mod h1:xNt8oTb+2BPUmtJprhaiEqMbyC4cwgcx4RjazOEM8Do=
+github.com/sunyifeisb-art/mygo v0.7.5-0.20261209004917-1b429be70de1 h1:Vr72TxjaobxxdOrhZ1BPeUKmVJfpYpJT3yFNjOZ8jV0=
+github.com/sunyifeisb-art/mygo v0.7.5-0.20261209004917-1b429be70de1/go.mod h1:xNt8oTb+2BPUmtJprhaiEqMbyC4cwgcx4RjazOEM8Do=
 golang.org/x/image v0.46.0 h1:b1+oYj0Jbp6K5MDT4i4/eZpYlk3V8SJhhDKh6LBHAyQ=
 golang.org/x/image v0.46.0/go.mod h1:3B3W05VGVQyuXucLINLjXKrqISASfi4Xj+iCVkLMwew=
 golang.org/x/net v0.59.0 h1:5zfYln+w5XCxwrnMMJPufRgNoXEaGxl0wo5GqPXyues=

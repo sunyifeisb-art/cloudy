@@ -98,14 +98,32 @@ func TestNowPlayingWordsSwitch(t *testing.T) {
 	}
 }
 
-// The login dialog turns to the cookie field and back.
-func TestLoginDialogCookieFace(t *testing.T) {
+// The login dialog turns to its phone and cookie faces and back, either of
+// which a listener with no second device needs.
+func TestLoginDialogOtherFaces(t *testing.T) {
 	a := newTestApp()
 	a.settings = defaultSettings()
 	a.login = loginState{open: true, gen: 1}
 	tt := ui.NewTester(a.view, 1000, 700)
 	tt.Advance(time.Second)
-	if err := tt.Click("没有手机 App？使用 Cookie 登录"); err != nil {
+	if err := tt.Click("手机号登录"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Advance(time.Second)
+	if !a.login.phone || !tt.HasText("手机号登录") {
+		t.Fatal("no phone face")
+	}
+	if _, ok := tt.Find("手机号"); !ok {
+		t.Fatal("no phone field")
+	}
+	if err := tt.Click("返回扫码登录"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Advance(time.Second)
+	if a.login.phone || !tt.HasText("扫码登录") {
+		t.Fatal("did not go back to the QR code")
+	}
+	if err := tt.Click("使用 Cookie 登录"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Advance(time.Second)

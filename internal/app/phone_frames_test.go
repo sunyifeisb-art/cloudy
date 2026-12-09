@@ -100,5 +100,23 @@ func TestPhoneNowPlayingFrames(t *testing.T) {
 			t.Fatal(err)
 		}
 		f.Close()
+		// The wall, which a phone must lay out to its own width: its covers
+		// three across, its song under the tabs, nothing past the screen.
+		if err := tt.Click("选歌"); err != nil {
+			t.Fatal(err)
+		}
+		tt.Advance(time.Second)
+		for i := 0; i < 60; i++ {
+			tt.Advance(16 * time.Millisecond)
+			tt.Frame()
+		}
+		w, err := os.Create(filepath.Join(dir, "phone-"+sc.name+"-wall.png"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := png.Encode(w, tt.Image()); err != nil {
+			t.Fatal(err)
+		}
+		w.Close()
 	}
 }

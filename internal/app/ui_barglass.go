@@ -314,9 +314,15 @@ func (g barGlass) PaintMaterial(p *ui.Painter, box ui.Rect, radii [4]float32) {
 			tint = ui.RGBA(0, 0, 0, alpha)
 		}
 		if g.translucent && !g.surface {
-			// The native backdrop can still show through on software rendering.
-			p.Fill(box, tint, radii[0])
-			p.Stroke(box, tint.Mix(white.Alpha(0.24), 0.65), radii[0], 1)
+			// What the bar shows through is the page under it: a phone's window
+			// has no material of its own, so a tint alone left the bar looking
+			// clear rather than like glass. The plugin draws its glass natively
+			// on the CPU too, so it stands in for the shader here.
+			veil := ui.RGBA(12, 12, 16, 0.34)
+			if !g.dark {
+				veil = ui.RGBA(250, 250, 252, 0.5)
+			}
+			glass.Paint(p, box, radii[0], glass.Glass{Tint: veil})
 		} else {
 			glass.Paint(p, box, radii[0], glass.Glass{Tint: tint})
 		}

@@ -50,12 +50,15 @@ type wallLayout struct {
 // down from the area's top, out of the frost, and the last foot up from
 // its foot, above the controls. A long queue makes a wall wider than tall,
 // and wider than the area, which the pointer then moves along both axes;
-// a short one is centered, as wide as it needs.
-func layWall(n int, w, h, top, foot float32) wallLayout {
-	const pad = 48
+// a short one is centered, as wide as it needs. The covers go no wider
+// than the area holds, pad from its sides: a phone's wall is three across,
+// where a window's is as many as it has room for.
+func layWall(n int, w, h, top, foot, pad float32) wallLayout {
 	fit := max(1, int((w-2*pad+wallGap)/wallPitch))
 	cols := max(min(n, fit), int(math.Ceil(math.Sqrt(float64(n)*2.5))))
-	cols = max(1, min(cols, n))
+	// A queue long enough to be square, on a narrow screen, would go wider
+	// than the screen: the area's width is what it may not pass.
+	cols = max(1, min(cols, fit, n))
 	rows := (n + cols - 1) / cols
 	cw, ch := float32(cols)*wallPitch-wallGap, float32(rows)*wallPitch-wallGap
 	b := ui.Rect{X: w - pad - cw, W: cw + 2*pad - w, Y: h - foot - ch, H: ch + top + foot - h}
@@ -102,8 +105,17 @@ func (a *app) wallPane(c *ui.Context, tr *netease.Track, art *artwork, accent ui
 	songH := min(max(h*0.36, 200), 320)
 	// The wall goes on under the foot of the song, into the frost; at
 	// rest, its first row is clear of the frost and its last of the
-	// controls' blur, which only covers going by pass under.
-	const frost, foot = 72, 112
+	// controls' blur, which only covers going by pass under. A phone gives
+	// the song less and the wall more, the screen being a quarter of a
+	// window's.
+	frost, foot := float32(72), float32(112)
+	phone := a.phone(w)
+	if phone {
+		// The foot holds the scrubber, the times and the transport: a
+		// phone's smaller padding takes 12 off, not the 20 the controls
+		// themselves need.
+		songH, frost, foot = 128, 56, 108
+	}
 	wallY := top + songH - frost/2
 	a.wall(c, wallY, w, h-wallY, frost, foot, frost)
 	// Up into the frost, covers blur more and more and fade into the
@@ -123,8 +135,8 @@ func (a *app) wallPane(c *ui.Context, tr *netease.Track, art *artwork, accent ui
 		Draw(func(p *ui.Painter, r ui.Rect) {
 			a.backdropOver(p, ui.Rect{W: w, H: h}, r, func(t float32) float32 { return 0.7 * smoothstep(0, 0.9, t) })
 		})
-	a.wallSong(c, tr, art, top, songH)
-	a.wallBar(c, accent)
+	a.wallSong(c, tr, art, top, songH, w)
+	a.wallBar(c, accent, w)
 	tabs := npTabsRow(c, w)
 	// Searching, they show with the pointer out of the window too.
 	reveal(tabs, pointerIn || a.wallState.find.open).Children(func() {
@@ -136,13 +148,22 @@ func (a *app) wallPane(c *ui.Context, tr *netease.Track, art *artwork, accent ui
 // wallSong is the song playing, over the wall: its cover, which breathes
 // as Now Playing's does, its name, and the line of its lyrics sung, with
 // the next.
-func (a *app) wallSong(c *ui.Context, tr *netease.Track, art *artwork, top, h float32) {
+func (a *app) wallSong(c *ui.Context, tr *netease.Track, art *artwork, top, h, w float32) {
 	pl := a.pl
-	ui.Row(c.Key("wall-song")).Absolute().Top(top).Left(0).Right(0).Height(h).Padding(0, 72).Gap(36).
+	// A phone has no room for a window's inset and gap: the cover comes down
+	// to what a page's padding leaves, and the words beside it take the rest.
+	pad, gap, width := float32(72), float32(36), float32(440)
+	if a.phone(w) {
+		pad, gap, width = pagePadPhone, 16, 0
+	}
+	ui.Row(c.Key("wall-song")).Absolute().Top(top).Left(0).Right(0).Height(h).Padding(0, pad).Gap(gap).
 		Justify(ui.Center).AlignItems(ui.Center).Children(func() {
 		// Not Now Playing's cover, which the pointer tilts and flings: here
 		// the wall is what the pointer moves.
 		size := h - 48
+		if width == 0 {
+			size = min(h, (w-2*pad-gap)*0.42)
+		}
 		cov := ui.Box(c.Key(coverKey{tr.ID, 0})).Size(size, size).Radius(14).Shadow(0, 24, 50, -12, ui.RGBA(0, 0, 0, 0.55))
 		scale := float32(1)
 		if !pl.Playing() {
@@ -154,7 +175,11 @@ func (a *app) wallSong(c *ui.Context, tr *netease.Track, art *artwork, top, h fl
 			cov.Background(white.Alpha(0.08))
 		}
 		cov.Children(func() { artImage(c, bitmap(art), 14, in) })
-		ui.Column(c).Width(440).Shrink(1).MinWidth(0).Gap(4).Children(func() {
+		col := ui.Column(c).Width(width).Shrink(1).MinWidth(0).Gap(4)
+		if width == 0 {
+			col.Grow(1).Basis(0)
+		}
+		col.Children(func() {
 			if r := pl.Radio(); r != "" {
 				a.radioChip(c, r)
 			}
@@ -192,7 +217,11 @@ func (a *app) wallSong(c *ui.Context, tr *netease.Track, art *artwork, top, h fl
 func (a *app) wall(c *ui.Context, y, w, h, top, foot, frost float32) {
 	pl, ws := a.pl, &a.wallState
 	queue := pl.Queue()
-	l := layWall(len(queue), w, h, top, foot)
+	pad := float32(48)
+	if a.phone(w) {
+		pad = pagePadPhone
+	}
+	l := layWall(len(queue), w, h, top, foot, pad)
 	playing := -1
 	if order, at := pl.PlayOrder(); at >= 0 && at < len(order) {
 		playing = order[at]
@@ -417,10 +446,17 @@ func (a *app) wallTile(c *ui.Context, tr *netease.Track, i int, x float32, look 
 
 // wallBar is the controls along the foot of the wall: where the song is,
 // and the transport between how far it has gone and how far it has left.
-func (a *app) wallBar(c *ui.Context, accent ui.Color) {
+func (a *app) wallBar(c *ui.Context, accent ui.Color, w float32) {
 	a.tickTimes(c)
 	pl := a.pl
-	ui.Column(c.Key("wall-bar")).Absolute().Left(0).Right(0).Bottom(0).Padding(0, 48, 24, 48).Gap(10).Children(func() {
+	pad, foot := float32(48), float32(24)
+	if a.phone(w) {
+		// Under the home indicator: the bar sits above it, as the page
+		// does, instead of running out below the screen.
+		_, _, safe, _ := c.SafeArea()
+		pad, foot = pagePadPhone, 12+safe
+	}
+	ui.Column(c.Key("wall-bar")).Absolute().Left(0).Right(0).Bottom(0).Padding(0, pad, foot, pad).Gap(10).Children(func() {
 		a.scrubber(c.Key("wall-scrub"), &a.npScrub, white.Alpha(0.18), white.Alpha(0.9), 14, accent.Mix(white, 0.35))
 		ui.Row(c).Gap(14).AlignItems(ui.Center).Children(func() {
 			ui.Row(c).Grow(1).Basis(0).MinWidth(0).Children(func() {
